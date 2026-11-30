@@ -1,17 +1,17 @@
 # Copyright 2019 kivou.2000607@gmail.com
-# 
+#
 # This file is part of yata.
-# 
+#
 #     yata is free software: you can redistribute it and/or modify
 #     it under the terms of the GNU General Public License as published by
 #     the Free Software Foundation, either version 3 of the License, or
 #     any later version.
-# 
+#
 #     yata is distributed in the hope that it will be useful,
 #     but WITHOUT ANY WARRANTY; without even the implied warranty of
 #     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 #     GNU General Public License for more details.
-# 
+#
 #     You should have received a copy of the GNU General Public License
 #     along with yata. If not, see <https://www.gnu.org/licenses/>.
 
@@ -116,10 +116,10 @@ class Player(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return "{} [{}]".format(self.name, self.tId)
+        return f"{self.name} [{self.tId}]"
 
     def nameAligned(self):
-        return "{:15} [{:07}]".format(self.name, self.tId)
+        return f"{self.name:15} [{self.tId:07}]"
 
     def getKey(self, value=True):
         key = self.key_set.filter(access_level__gte=0).first()
@@ -187,7 +187,7 @@ class Player(models.Model):
             # 17 => Backend error occurred, please try again.
 
             if key_data["apiErrorCode"] in [1, 2, 10]:
-                print(f'[updateKeyLevel] {self}: delete key (error code {key_data["apiErrorCode"]})')
+                print(f"[updateKeyLevel] {self}: delete key (error code {key_data['apiErrorCode']})")
                 self.key_level = -1
                 self.validKey = False
                 key.delete()
@@ -195,7 +195,7 @@ class Player(models.Model):
                 return
 
             elif key_data["apiErrorCode"] in [13]:
-                print(f'[updateKeyLevel] {self}: inactive key (error code {key_data["apiErrorCode"]})')
+                print(f"[updateKeyLevel] {self}: inactive key (error code {key_data['apiErrorCode']})")
                 self.key_level = -2
                 self.validKey = False
                 key.delete()
@@ -203,7 +203,7 @@ class Player(models.Model):
                 return
 
             else:
-                print(f'[updateKeyLevel] {self}: keep key (error code {key_data["apiErrorCode"]})')
+                print(f"[updateKeyLevel] {self}: keep key (error code {key_data['apiErrorCode']})")
                 return
 
             # self.key_level = 0
@@ -234,7 +234,6 @@ class Player(models.Model):
         return error
 
     def getInventory(self, force=False):
-
         if self.tId < 0:
             return {}
 
@@ -261,9 +260,16 @@ class Player(models.Model):
             cache.set(f"bazaar-inventory-{self.tId}", inventory, 60)
             return invtmp
         else:
-            inventory["inventory"] = {str(v["ID"]): [v.get("quantity", 0), 0] for v in invtmp.get("inventory", dict({}))}
-            inventory["bazaar"] = {str(v["ID"]): [v.get("quantity", 0), v.get("price", 0)] for v in invtmp.get("bazaar", dict({}))}
-            inventory["display"] = {str(v["ID"]): [v.get("quantity", 0), 0] for v in invtmp.get("display", dict({}))}
+
+            def _items(section):
+                # v2 wraps lists as {"items": [...]} (bazaar, display); accept a bare list too
+                if isinstance(section, dict):
+                    section = section.get("items", [])
+                return section or []
+
+            inventory["inventory"] = {str(v["id"]): [v.get("quantity", 0), 0] for v in _items(invtmp.get("inventory"))}
+            inventory["bazaar"] = {str(v["id"]): [v.get("quantity", 0), v.get("price", 0)] for v in _items(invtmp.get("bazaar"))}
+            inventory["display"] = {str(v["id"]): [v.get("quantity", 0), 0] for v in _items(invtmp.get("display"))}
             cache.set(f"bazaar-inventory-{self.tId}", inventory, 60)
 
         return inventory
@@ -277,7 +283,6 @@ class Player(models.Model):
         error = False
 
         if self.tId > 0:
-
             if not len(userInfo):
                 dbInfo = self.tmpreq_set.filter(type="awards").first()
                 if dbInfo is not None:
@@ -388,7 +393,7 @@ class Player(models.Model):
         return awardsPlayer, awardsTorn, error
 
     def awardsInfo(self):
-        return "{:.4f}".format(self.awardsScor / 10000.0)
+        return f"{self.awardsScor / 10000.0:.4f}"
 
     def getMerits(self, req=None, init=False):
         if req is None:
@@ -496,7 +501,7 @@ class Player(models.Model):
                     "Passive bonus of",
                     [3],
                     ["%"],
-                    " in {}.".format(b.get(k)),
+                    f" in {b.get(k)}.",
                 ]
             elif k.split(" ")[-1] == "Mastery":
                 # merits[k]["description"] = ["Increases damage and accuracy of {} by".format(k.replace(" Mastery", "").lower()), [1, 0.2], ["%", ""], " respectively."]
@@ -589,7 +594,7 @@ class Key(models.Model):
     access_type = models.CharField(default="Unkown", max_length=64)
 
     def __str__(self):
-        return "Key of {}".format(self.player)
+        return f"Key of {self.player}"
 
 
 class Error(models.Model):
